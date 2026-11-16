@@ -1,0 +1,85 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  background: #07111f;
+  color: #e5f4ff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem;
+  background: radial-gradient(circle at 20% 10%, #12345a 0, transparent 40%), #07111f;
+}
+
+button { font: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid #67e8f9; outline-offset: 3px; }
+
+.calculator {
+  width: min(100%, 860px);
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid #24425f;
+  border-radius: 28px;
+  background: rgb(11 27 45 / 96%);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 45%);
+}
+
+.calculator__header { display: flex; align-items: center; gap: 0.75rem; }
+.calculator__header h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2rem); }
+.eyebrow { margin: 0 auto 0 0; color: #67e8f9; font-size: 0.75rem; letter-spacing: 0.18em; }
+#angle-mode {
+  border: 1px solid #315c79;
+  border-radius: 999px;
+  padding: 0.5rem 0.85rem;
+  color: #67e8f9;
+  background: #102a42;
+}
+
+.display {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border-radius: 18px;
+  background: #06101d;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+#expression { min-height: 1.5em; color: #8fa9bd; }
+#result { display: block; margin-top: 0.4rem; font-size: clamp(2rem, 7vw, 3.5rem); font-weight: 650; }
+#error { min-height: 1.25em; margin: 0.4rem 0 0; color: #fda4af; font-size: 0.85rem; }
+
+.keypads { display: grid; grid-template-columns: 1.15fr 1fr; gap: 1rem; }
+.keypad { display: grid; gap: 0.65rem; align-content: start; }
+.keypad--scientific { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.keypad--basic { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.key {
+  min-width: 0;
+  min-height: 3.25rem;
+  border: 1px solid #29465f;
+  border-radius: 14px;
+  background: #132a40;
+  color: #e5f4ff;
+  transition: transform 120ms ease, background 120ms ease;
+}
+.key:hover { background: #1b3a55; }
+.key:active { transform: translateY(1px); }
+.key--operator { color: #67e8f9; background: #10344a; }
+.key--utility { color: #fda4af; }
+.key--equals { color: #04131c; background: #22d3ee; font-weight: 750; }
+.key--zero { grid-column: span 3; }
+
+@media (max-width: 700px) { .keypads { grid-template-columns: 1fr; } }
+
+@media (max-width: 390px) {
+  body { padding: 0; }
+  .calculator { min-height: 100vh; border-radius: 0; padding: 0.85rem; }
+  .keypad { gap: 0.4rem; }
+  .key { min-height: 2.85rem; border-radius: 10px; font-size: 0.85rem; }
+}
+
+@media (prefers-reduced-motion: reduce) { .key { transition: none; } }

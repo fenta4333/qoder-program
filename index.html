@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scientific Calculator</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+  <script type="module" src="./assets/app.js"></script>
+</head>
+<body>
+  <main class="calculator" aria-labelledby="calculator-title">
+    <header class="calculator__header">
+      <p class="eyebrow">SCIENTIFIC</p>
+      <h1 id="calculator-title">Calculator</h1>
+      <button id="angle-mode" type="button" aria-label="Angle unit DEG; activate to toggle">DEG</button>
+    </header>
+    <section class="display" aria-label="Calculator display">
+      <div id="expression" aria-label="Current expression"></div>
+      <output id="result" aria-live="polite">0</output>
+      <p id="error" role="alert"></p>
+    </section>
+    <div class="keypads">
+      <section id="scientific-keys" class="keypad keypad--scientific" aria-label="Scientific functions"></section>
+      <section id="basic-keys" class="keypad keypad--basic" aria-label="Basic calculator"></section>
+    </div>
+  </main>
+</body>
+</html>
