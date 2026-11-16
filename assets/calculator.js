@@ -14,6 +14,19 @@ const fail = (message, code = 'INVALID_EXPRESSION') => {
   throw new CalculatorError(message, code);
 };
 
+// Parsing and evaluation recurse, so input size is capped before either runs.
+// MAX_EXPRESSION_LENGTH also bounds the tokenizer's per-character slicing; the
+// worst accepted input (3999 tokens) measures ~13ms on node v26.
+// Measured envelope: operator chains work up to 1999 operators (3999 tokens), so
+// the token ceiling covers that shape, but paren nesting overflows the stack
+// around 1751-1999 levels (3503-3999 tokens), i.e. inside this budget, and the
+// exact overflow point shifts with ambient stack usage. The ceilings are
+// therefore a deterministic pre-filter for pathological input, not a depth
+// promise; the RangeError normalization in evaluate() is what guarantees a
+// controlled error for deep input that slips under them.
+const MAX_EXPRESSION_LENGTH = 10000;
+const MAX_TOKEN_COUNT = 4000;
+
 function tokenize(input) {
   if (typeof input !== 'string') fail('Expression must be text');
   const tokens = [];
@@ -24,6 +37,9 @@ function tokenize(input) {
     if (space) { index += space[0].length; continue; }
     const number = rest.match(/^(?:\d+(?:\.\d*)?|\.\d+)/);
     if (number) {
+      // `1e+2` would otherwise lex as 1*e+2 and silently return a wrong number,
+      // and formatResult() can emit this shape for very large results.
+      if (/^[eE][+-]?\d/.test(rest.slice(number[0].length))) fail('Scientific notation is not supported');
       tokens.push({ type: 'number', value: Number(number[0]) });
       index += number[0].length;
       continue;
@@ -171,10 +187,29 @@ function applyFunction(name, value, angleUnit) {
   }
 }
 
-export function evaluate(expression, { angleUnit = 'deg' } = {}) {
+export function evaluate(expression, options = {}) {
+  // Validate the options value before destructuring: destructuring null throws
+  // TypeError, and primitives/strings silently select DEG.
+  if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+    fail('Options must be an object');
+  }
+  const { angleUnit = 'deg' } = options;
   if (angleUnit !== 'deg' && angleUnit !== 'rad') fail('Invalid angle unit', 'INVALID_ANGLE_UNIT');
-  const tree = new Parser(tokenize(expression)).parse();
-  const result = evaluateTree(tree, angleUnit);
+  if (typeof expression !== 'string') fail('Expression must be text');
+  if (expression.length > MAX_EXPRESSION_LENGTH) fail('Expression is too complex');
+  let result;
+  // The only error boundary: anything the recursive parser or evaluator throws
+  // that is not already a controlled CalculatorError becomes a readable one.
+  try {
+    const tokens = tokenize(expression);
+    if (tokens.length > MAX_TOKEN_COUNT) fail('Expression is too complex');
+    const tree = new Parser(tokens).parse();
+    result = evaluateTree(tree, angleUnit);
+  } catch (error) {
+    if (error instanceof CalculatorError) throw error;
+    if (error instanceof RangeError || error?.name === 'InternalError') fail('Expression is too complex');
+    fail('Expression could not be evaluated');
+  }
   if (!Number.isFinite(result)) fail('Result is not finite', 'NON_FINITE');
   return result;
 }

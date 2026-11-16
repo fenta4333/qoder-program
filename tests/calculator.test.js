@@ -53,3 +53,32 @@ test('controlled errors expose stable codes', () => {
   assert.throws(() => evaluate('1', { angleUnit: 'grad' }), { code: 'INVALID_ANGLE_UNIT' });
   assert.ok(new CalculatorError('bad', 'INVALID_EXPRESSION') instanceof Error);
 });
+
+test('scientific notation is rejected instead of miscomputed', () => {
+  for (const expression of ['1e+2', '1e-2']) {
+    assert.throws(() => evaluate(expression), { code: 'INVALID_EXPRESSION' });
+  }
+  const displayed = formatResult(evaluate('170!'));
+  assert.match(displayed, /e[+-]\d+$/, `formatter did not emit exponent notation: ${displayed}`);
+  assert.throws(() => evaluate(displayed), { code: 'INVALID_EXPRESSION' });
+});
+
+test('pathologically deep expressions return a controlled error', () => {
+  const deep = '('.repeat(20000) + '1' + ')'.repeat(20000);
+  assert.throws(() => evaluate(deep), (error) => {
+    assert.ok(error instanceof CalculatorError, `leaked ${error.name}: ${error.message}`);
+    assert.equal(error.code, 'INVALID_EXPRESSION');
+    return true;
+  });
+});
+
+test('options must be an object', () => {
+  for (const options of [null, false, 0, 'deg', []]) {
+    assert.throws(() => evaluate('1', options), { code: 'INVALID_EXPRESSION' });
+  }
+  assert.equal(evaluate('1'), 1);
+  assert.equal(evaluate('1', undefined), 1);
+  closeTo(evaluate('cos(0)', { angleUnit: 'deg' }), 1);
+  closeTo(evaluate('cos(0)', { angleUnit: 'rad' }), 1);
+  assert.throws(() => evaluate('1', { angleUnit: 'grad' }), { code: 'INVALID_ANGLE_UNIT' });
+});
