@@ -82,3 +82,18 @@ test('options must be an object', () => {
   closeTo(evaluate('cos(0)', { angleUnit: 'rad' }), 1);
   assert.throws(() => evaluate('1', { angleUnit: 'grad' }), { code: 'INVALID_ANGLE_UNIT' });
 });
+
+// node:test cannot interrupt a synchronous test body, so the timeout option is
+// only a hint; the real guard is the elapsed bound below. The magnitude is
+// deliberately 1e9 rather than something unbounded: with a broken (unguarded)
+// implementation the assertion itself must still finish so CI cannot wedge.
+test('oversized factorial is bounded instead of blocking the thread', { timeout: 250 }, () => {
+  const start = process.hrtime.bigint();
+  assert.throws(() => evaluate('1000000000!'), { code: 'NON_FINITE' });
+  const elapsedMs = Number(process.hrtime.bigint() - start) / 1e6;
+  assert.ok(
+    elapsedMs < 250,
+    `1000000000! took ${elapsedMs.toFixed(0)}ms; the overflow guard must stop the loop after ~171 iterations`,
+  );
+  assert.ok(Number.isFinite(evaluate('170!')), '170! must stay finite');
+});

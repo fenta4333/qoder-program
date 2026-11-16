@@ -164,7 +164,16 @@ function evaluateTree(node, angleUnit) {
 function factorial(value) {
   if (!Number.isInteger(value) || value < 0) fail('Factorial needs a non-negative integer', 'MATH_DOMAIN');
   let result = 1;
-  for (let n = 2; n <= value; n += 1) result *= n;
+  // The loop runs to `value`, which is only bounded by the integer check, so it
+  // must stop as soon as the accumulator overflows: otherwise the work grows
+  // linearly with the argument (1000000000! blocked the thread for ~3.5s) and a
+  // 25-digit argument would hang the page. Overflow is monotonic under
+  // multiplication by growing positive integers, so this cannot reject a value
+  // that would otherwise have come back finite (170! stays finite).
+  for (let n = 2; n <= value; n += 1) {
+    result *= n;
+    if (!Number.isFinite(result)) fail('Result is not finite', 'NON_FINITE');
+  }
   return result;
 }
 
