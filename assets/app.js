@@ -55,7 +55,21 @@ function resetOutput() {
   errorNode.textContent = '';
 }
 
+const binaryOperators = new Set(['+', '-', '*', '/', '^']);
+
 function appendValue(value) {
+  const previous = expression.at(-1);
+
+  if (binaryOperators.has(value) && binaryOperators.has(previous)) {
+    // A minus after an operator that accepts a signed operand is unary;
+    // every other trailing operator is replaced by the latest key press.
+    const unaryMinus = value === '-' && ['*', '/', '^'].includes(previous);
+    if (!unaryMinus) {
+      expression = `${expression.slice(0, -1)}${value}`;
+      return;
+    }
+  }
+
   // A constant e directly after a value reads as exponent notation to the
   // engine. Make the intended implicit multiplication explicit for button input.
   if (value === 'e' && /(?:[0-9πe)!%²]|\.)$/.test(expression)) {
